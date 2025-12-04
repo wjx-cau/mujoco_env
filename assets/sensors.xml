@@ -1,0 +1,18 @@
+<mujoco>
+  <!-- Sensor definitions for multi-modal perception system -->
+  
+  <!-- Camera sensors for stereo vision and depth estimation -->
+  <sensor>
+    <!-- RGB-D Camera array on main arm -->
+    <camera name="main_rgbd_left" mode="fixed" fovy="60"/>
+    <camera name="main_rgbd_right" mode="fixed" fovy="60"/>
+    
+    <!-- Small arm cameras for precise manipulation -->
+    <camera name="small_arm_1_camera" mode="fixed" fovy="45"/>
+    <camera name="small_arm_2_camera" mode="fixed" fovy="45"/>
+    <camera name="small_arm_3_camera" mode="fixed" fovy="45"/>
+    
+    <!-- Global overview camera -->
+    <camera name="global_view" mode="fixed" fovy="90"/>
+  </sensor>
+</mujoco>

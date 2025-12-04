@@ -1,0 +1,304 @@
+<mujoco>
+  <!-- Complete robot system: rail base + main arm + 3 small arms + camera -->
+  
+  <include file="../assets/materials.xml"/>
+  <include file="../assets/textures.xml"/>
+  
+  <compiler angle="degree" coordinate="local" inertiafromgeom="true"/>
+  
+  <option timestep="0.002" iterations="50" solver="Newton" tolerance="1e-10"/>
+  
+  <worldbody>
+    <!-- Complete robot assembly -->
+    <body name="robot_system" pos="0 0 0">
+      
+      <!-- Rail track (fixed) -->
+      <geom name="rail_track" type="box" size="5.0 0.05 0.03" pos="0 0 0.03" 
+            material="rail" mass="50" contype="0" conaffinity="0"/>
+      
+      <!-- Mobile platform -->
+      <body name="rail_carriage" pos="0 0 0.1">
+        <geom name="carriage_base" type="box" size="0.3 0.25 0.08" pos="0 0 0" 
+              material="robot_body" mass="30"/>
+        <joint name="rail_slide" type="slide" axis="1 0 0" range="-4.5 4.5" 
+               damping="50" armature="0.5"/>
+        
+        <!-- Vertical lift -->
+        <body name="vertical_lift" pos="0 0 0.1">
+          <geom name="lift_column" type="cylinder" size="0.06 0.8" pos="0 0 0.8" 
+                material="robot_body" mass="20"/>
+          <joint name="vertical_lift" type="slide" axis="0 0 1" range="0 1.5" 
+                 damping="40" armature="0.3"/>
+          
+          <!-- Rotation base -->
+          <body name="rotation_base" pos="0 0 1.7">
+            <geom name="rotation_base_geom" type="cylinder" size="0.15 0.06" pos="0 0 0" 
+                  material="robot_joint" mass="10"/>
+            <joint name="base_rotation" type="hinge" axis="0 0 1" range="-180 180" 
+                   damping="20" armature="0.2"/>
+            
+            <!-- Main arm shoulder -->
+            <body name="main_shoulder" pos="0 0 0.08">
+              <geom name="shoulder_geom" type="sphere" size="0.08" 
+                    material="robot_joint" mass="5"/>
+              <joint name="main_shoulder" type="hinge" axis="0 1 0" range="-120 120" 
+                     damping="15" armature="0.15"/>
+              
+              <!-- Main upper arm -->
+              <body name="main_upper_arm" pos="0 0 0.1">
+                <geom name="upper_arm_link" type="capsule" size="0.06 0.5" pos="0 0 0.5" 
+                      material="robot_body" mass="12"/>
+                
+                <!-- Main elbow -->
+                <body name="main_elbow" pos="0 0 1.0">
+                  <geom name="elbow_geom" type="sphere" size="0.07" 
+                        material="robot_joint" mass="4"/>
+                  <joint name="main_elbow" type="hinge" axis="0 1 0" range="-150 150" 
+                         damping="12" armature="0.12"/>
+                  
+                  <!-- Main forearm -->
+                  <body name="main_forearm" pos="0 0 0.08">
+                    <geom name="forearm_link" type="capsule" size="0.05 0.45" pos="0 0 0.45" 
+                          material="robot_body" mass="8"/>
+                    
+                    <!-- Main wrist -->
+                    <body name="main_wrist" pos="0 0 0.9">
+                      <geom name="wrist_base" type="cylinder" size="0.06 0.05" pos="0 0 0" 
+                            material="robot_joint" mass="3"/>
+                      <joint name="main_wrist_roll" type="hinge" axis="0 0 1" range="-180 180" 
+                             damping="5" armature="0.05"/>
+                      
+                      <body name="wrist_pitch_body" pos="0 0 0.06">
+                        <geom name="wrist_pitch_geom" type="sphere" size="0.05" 
+                              material="robot_joint" mass="2"/>
+                        <joint name="main_wrist_pitch" type="hinge" axis="0 1 0" range="-90 90" 
+                               damping="4" armature="0.04"/>
+                        
+                        <body name="wrist_yaw_body" pos="0 0 0.06">
+                          <geom name="wrist_yaw_geom" type="sphere" size="0.045" 
+                                material="robot_joint" mass="1.5"/>
+                          <joint name="main_wrist_yaw" type="hinge" axis="1 0 0" range="-90 90" 
+                                 damping="3" armature="0.03"/>
+                          
+                          <!-- End effector plate with small arms -->
+                          <body name="ee_plate" pos="0 0 0.08">
+                            <geom name="ee_plate_geom" type="box" size="0.15 0.12 0.03" pos="0 0 0" 
+                                  material="robot_body" mass="2"/>
+                            
+                            <!-- Small arm 1 (left) -->
+                            <body name="small_arm_1_base" pos="-0.1 0 0.04">
+                              <geom name="small_1_base" type="cylinder" size="0.03 0.02" pos="0 0 0" 
+                                    material="robot_joint" mass="0.5"/>
+                              
+                              <body name="small_1_link1" pos="0 0 0.02">
+                                <joint name="small_1_j1" type="hinge" axis="0 0 1" range="-180 180" 
+                                       damping="2" armature="0.01"/>
+                                <geom name="small_1_l1" type="capsule" size="0.02 0.12" pos="0 0 0.12" 
+                                      material="robot_body" mass="0.8"/>
+                                
+                                <body name="small_1_link2" pos="0 0 0.24">
+                                  <joint name="small_1_j2" type="hinge" axis="0 1 0" range="-90 90" 
+                                         damping="1.5" armature="0.008"/>
+                                  <geom name="small_1_l2" type="capsule" size="0.018 0.1" pos="0 0 0.1" 
+                                        material="robot_body" mass="0.6"/>
+                                  
+                                  <body name="small_1_link3" pos="0 0 0.2">
+                                    <joint name="small_1_j3" type="hinge" axis="0 1 0" range="-120 120" 
+                                           damping="1" armature="0.006"/>
+                                    <geom name="small_1_l3" type="capsule" size="0.015 0.08" pos="0 0 0.08" 
+                                          material="robot_body" mass="0.4"/>
+                                    
+                                    <body name="small_1_link4" pos="0 0 0.16">
+                                      <joint name="small_1_j4" type="hinge" axis="0 0 1" range="-180 180" 
+                                             damping="0.5" armature="0.004"/>
+                                      <geom name="small_1_wrist" type="cylinder" size="0.02 0.03" pos="0 0 0.03" 
+                                            material="robot_joint" mass="0.3"/>
+                                      
+                                      <body name="small_1_tool_mount" pos="0 0 0.07">
+                                        <geom name="small_1_mount" type="cylinder" size="0.025 0.015" pos="0 0 0" 
+                                              material="robot_body" mass="0.2"/>
+                                        <joint name="small_1_tool_rot" type="hinge" axis="0 0 1" range="0 360" 
+                                               damping="0.3" armature="0.002"/>
+                                        <site name="small_1_ee" pos="0.03 0 0.02" size="0.01" rgba="1 0 0 0.5"/>
+                                      </body>
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                            
+                            <!-- Small arm 2 (center) -->
+                            <body name="small_arm_2_base" pos="0 0 0.04">
+                              <geom name="small_2_base" type="cylinder" size="0.03 0.02" pos="0 0 0" 
+                                    material="robot_joint" mass="0.5"/>
+                              
+                              <body name="small_2_link1" pos="0 0 0.02">
+                                <joint name="small_2_j1" type="hinge" axis="0 0 1" range="-180 180" 
+                                       damping="2" armature="0.01"/>
+                                <geom name="small_2_l1" type="capsule" size="0.02 0.12" pos="0 0 0.12" 
+                                      material="robot_body" mass="0.8"/>
+                                
+                                <body name="small_2_link2" pos="0 0 0.24">
+                                  <joint name="small_2_j2" type="hinge" axis="0 1 0" range="-90 90" 
+                                         damping="1.5" armature="0.008"/>
+                                  <geom name="small_2_l2" type="capsule" size="0.018 0.1" pos="0 0 0.1" 
+                                        material="robot_body" mass="0.6"/>
+                                  
+                                  <body name="small_2_link3" pos="0 0 0.2">
+                                    <joint name="small_2_j3" type="hinge" axis="0 1 0" range="-120 120" 
+                                           damping="1" armature="0.006"/>
+                                    <geom name="small_2_l3" type="capsule" size="0.015 0.08" pos="0 0 0.08" 
+                                          material="robot_body" mass="0.4"/>
+                                    
+                                    <body name="small_2_link4" pos="0 0 0.16">
+                                      <joint name="small_2_j4" type="hinge" axis="0 0 1" range="-180 180" 
+                                             damping="0.5" armature="0.004"/>
+                                      <geom name="small_2_wrist" type="cylinder" size="0.02 0.03" pos="0 0 0.03" 
+                                            material="robot_joint" mass="0.3"/>
+                                      
+                                      <body name="small_2_tool_mount" pos="0 0 0.07">
+                                        <geom name="small_2_mount" type="cylinder" size="0.025 0.015" pos="0 0 0" 
+                                              material="robot_body" mass="0.2"/>
+                                        <joint name="small_2_tool_rot" type="hinge" axis="0 0 1" range="0 360" 
+                                               damping="0.3" armature="0.002"/>
+                                        <site name="small_2_ee" pos="0.03 0 0.02" size="0.01" rgba="0 1 0 0.5"/>
+                                      </body>
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                            
+                            <!-- Small arm 3 (right) -->
+                            <body name="small_arm_3_base" pos="0.1 0 0.04">
+                              <geom name="small_3_base" type="cylinder" size="0.03 0.02" pos="0 0 0" 
+                                    material="robot_joint" mass="0.5"/>
+                              
+                              <body name="small_3_link1" pos="0 0 0.02">
+                                <joint name="small_3_j1" type="hinge" axis="0 0 1" range="-180 180" 
+                                       damping="2" armature="0.01"/>
+                                <geom name="small_3_l1" type="capsule" size="0.02 0.12" pos="0 0 0.12" 
+                                      material="robot_body" mass="0.8"/>
+                                
+                                <body name="small_3_link2" pos="0 0 0.24">
+                                  <joint name="small_3_j2" type="hinge" axis="0 1 0" range="-90 90" 
+                                         damping="1.5" armature="0.008"/>
+                                  <geom name="small_3_l2" type="capsule" size="0.018 0.1" pos="0 0 0.1" 
+                                        material="robot_body" mass="0.6"/>
+                                  
+                                  <body name="small_3_link3" pos="0 0 0.2">
+                                    <joint name="small_3_j3" type="hinge" axis="0 1 0" range="-120 120" 
+                                           damping="1" armature="0.006"/>
+                                    <geom name="small_3_l3" type="capsule" size="0.015 0.08" pos="0 0 0.08" 
+                                          material="robot_body" mass="0.4"/>
+                                    
+                                    <body name="small_3_link4" pos="0 0 0.16">
+                                      <joint name="small_3_j4" type="hinge" axis="0 0 1" range="-180 180" 
+                                             damping="0.5" armature="0.004"/>
+                                      <geom name="small_3_wrist" type="cylinder" size="0.02 0.03" pos="0 0 0.03" 
+                                            material="robot_joint" mass="0.3"/>
+                                      
+                                      <body name="small_3_tool_mount" pos="0 0 0.07">
+                                        <geom name="small_3_mount" type="cylinder" size="0.025 0.015" pos="0 0 0" 
+                                              material="robot_body" mass="0.2"/>
+                                        <joint name="small_3_tool_rot" type="hinge" axis="0 0 1" range="0 360" 
+                                               damping="0.3" armature="0.002"/>
+                                        <site name="small_3_ee" pos="0.03 0 0.02" size="0.01" rgba="0 0 1 0.5"/>
+                                      </body>
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                            
+                            <!-- Stereo camera rig -->
+                            <body name="camera_rig" pos="0 0.1 0.04">
+                              <geom name="camera_bar" type="box" size="0.08 0.02 0.015" pos="0 0 0" 
+                                    rgba="0.2 0.2 0.2 1" mass="0.3"/>
+                              
+                              <body name="left_rgb_camera" pos="-0.06 0 0">
+                                <geom name="left_cam_body" type="box" size="0.015 0.02 0.015" pos="0 0.025 0" 
+                                      rgba="0.1 0.1 0.1 1" mass="0.1"/>
+                                <camera name="left_rgb" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                                        fovy="60" resolution="1280 720"/>
+                              </body>
+                              
+                              <body name="right_rgb_camera" pos="0.06 0 0">
+                                <geom name="right_cam_body" type="box" size="0.015 0.02 0.015" pos="0 0.025 0" 
+                                      rgba="0.1 0.1 0.1 1" mass="0.1"/>
+                                <camera name="right_rgb" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                                        fovy="60" resolution="1280 720"/>
+                              </body>
+                              
+                              <camera name="depth_camera" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                                      fovy="58" resolution="640 480"/>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  
+  <actuator>
+    <!-- Rail system -->
+    <motor name="rail_motor" joint="rail_slide" gear="100" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="lift_motor" joint="vertical_lift" gear="120" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="rotation_motor" joint="base_rotation" gear="80" ctrllimited="true" ctrlrange="-1 1"/>
+    
+    <!-- Main arm -->
+    <motor name="shoulder_motor" joint="main_shoulder" gear="150" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="elbow_motor" joint="main_elbow" gear="120" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="wrist_roll_motor" joint="main_wrist_roll" gear="50" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="wrist_pitch_motor" joint="main_wrist_pitch" gear="40" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="wrist_yaw_motor" joint="main_wrist_yaw" gear="40" ctrllimited="true" ctrlrange="-1 1"/>
+    
+    <!-- Small arm 1 -->
+    <motor name="s1_m1" joint="small_1_j1" gear="20" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_m2" joint="small_1_j2" gear="18" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_m3" joint="small_1_j3" gear="15" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_m4" joint="small_1_j4" gear="10" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_tool" joint="small_1_tool_rot" gear="8" ctrllimited="true" ctrlrange="-1 1"/>
+    
+    <!-- Small arm 2 -->
+    <motor name="s2_m1" joint="small_2_j1" gear="20" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_m2" joint="small_2_j2" gear="18" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_m3" joint="small_2_j3" gear="15" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_m4" joint="small_2_j4" gear="10" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_tool" joint="small_2_tool_rot" gear="8" ctrllimited="true" ctrlrange="-1 1"/>
+    
+    <!-- Small arm 3 -->
+    <motor name="s3_m1" joint="small_3_j1" gear="20" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_m2" joint="small_3_j2" gear="18" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_m3" joint="small_3_j3" gear="15" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_m4" joint="small_3_j4" gear="10" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_tool" joint="small_3_tool_rot" gear="8" ctrllimited="true" ctrlrange="-1 1"/>
+  </actuator>
+  
+  <sensor>
+    <!-- Rail system sensors -->
+    <jointpos name="rail_pos" joint="rail_slide"/>
+    <jointvel name="rail_vel" joint="rail_slide"/>
+    <jointpos name="lift_pos" joint="vertical_lift"/>
+    <jointvel name="lift_vel" joint="vertical_lift"/>
+    <jointpos name="rotation_pos" joint="base_rotation"/>
+    
+    <!-- Main arm sensors -->
+    <jointpos name="shoulder_pos" joint="main_shoulder"/>
+    <jointvel name="shoulder_vel" joint="main_shoulder"/>
+    <jointpos name="elbow_pos" joint="main_elbow"/>
+    <jointvel name="elbow_vel" joint="main_elbow"/>
+    
+    <!-- Small arm end effector positions -->
+    <framepos name="s1_ee_pos" objtype="site" objname="small_1_ee"/>
+    <framepos name="s2_ee_pos" objtype="site" objname="small_2_ee"/>
+    <framepos name="s3_ee_pos" objtype="site" objname="small_3_ee"/>
+  </sensor>
+</mujoco>

@@ -1,0 +1,59 @@
+<mujoco>
+  <!-- RGB-D stereo camera system for 3D perception and SLAM -->
+  
+  <worldbody>
+    <body name="camera_rig" pos="0 0 0">
+      <!-- Stereo camera baseline bar -->
+      <geom name="camera_bar" type="box" size="0.08 0.02 0.015" pos="0 0 0" 
+            rgba="0.2 0.2 0.2 1" mass="0.3"/>
+      
+      <!-- Left RGB camera -->
+      <body name="left_rgb_camera" pos="-0.06 0 0">
+        <geom name="left_cam_body" type="box" size="0.015 0.02 0.015" pos="0 0.025 0" 
+              rgba="0.1 0.1 0.1 1" mass="0.1"/>
+        <camera name="left_rgb" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                fovy="60" resolution="1280 720"/>
+        <site name="left_cam_site" pos="0 0.03 0" size="0.01" rgba="1 0 0 0.5"/>
+      </body>
+      
+      <!-- Right RGB camera -->
+      <body name="right_rgb_camera" pos="0.06 0 0">
+        <geom name="right_cam_body" type="box" size="0.015 0.02 0.015" pos="0 0.025 0" 
+              rgba="0.1 0.1 0.1 1" mass="0.1"/>
+        <camera name="right_rgb" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                fovy="60" resolution="1280 720"/>
+        <site name="right_cam_site" pos="0 0.03 0" size="0.01" rgba="0 1 0 0.5"/>
+      </body>
+      
+      <!-- Depth sensor (IR projector + receiver) -->
+      <body name="depth_sensor" pos="0 0 0">
+        <geom name="depth_projector" type="box" size="0.01 0.015 0.01" pos="-0.03 0.025 0" 
+              rgba="0.3 0.1 0.1 1" mass="0.05"/>
+        <geom name="depth_receiver" type="box" size="0.01 0.015 0.01" pos="0.03 0.025 0" 
+              rgba="0.1 0.3 0.1 1" mass="0.05"/>
+        <camera name="depth_camera" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                fovy="58" resolution="640 480"/>
+        <site name="depth_site" pos="0 0.03 0" size="0.015" rgba="0 0 1 0.5"/>
+      </body>
+      
+      <!-- IMU sensor for motion compensation -->
+      <body name="imu_module" pos="0 -0.015 0">
+        <geom name="imu_geom" type="box" size="0.012 0.008 0.005" pos="0 0 0" 
+              rgba="0.2 0.4 0.2 1" mass="0.02"/>
+        <site name="imu_site" pos="0 0 0" size="0.008"/>
+      </body>
+    </body>
+  </worldbody>
+  
+  <sensor>
+    <!-- Camera frame sensors for ego-motion estimation -->
+    <framepos name="camera_position" objtype="body" objname="camera_rig"/>
+    <framequat name="camera_orientation" objtype="body" objname="camera_rig"/>
+    <framelinvel name="camera_velocity" objtype="body" objname="camera_rig"/>
+    <frameangvel name="camera_angular_vel" objtype="body" objname="camera_rig"/>
+    
+    <!-- Accelerometer for IMU -->
+    <framelinaccel name="camera_accel" objtype="site" objname="imu_site"/>
+    <gyro name="camera_gyro" site="imu_site"/>
+  </sensor>
+</mujoco>

@@ -1,0 +1,110 @@
+<mujoco>
+  <!-- Main robotic arm for coarse positioning and carrying small arms -->
+  
+  <worldbody>
+    <body name="main_arm" pos="0 0 0">
+      <!-- Shoulder joint (mounted on rotation base) -->
+      <body name="shoulder" pos="0 0 0">
+        <geom name="shoulder_joint_geom" type="sphere" size="0.08" 
+              material="robot_joint" mass="5"/>
+        
+        <joint name="shoulder_pitch" type="hinge" axis="0 1 0" 
+               range="-120 120" damping="15" armature="0.15"/>
+        
+        <!-- Upper arm link -->
+        <body name="upper_arm" pos="0 0 0.1">
+          <geom name="upper_arm_link" type="capsule" size="0.06 0.5" pos="0 0 0.5" 
+                material="robot_body" mass="12"/>
+          
+          <!-- Elbow joint -->
+          <body name="elbow" pos="0 0 1.0">
+            <geom name="elbow_joint_geom" type="sphere" size="0.07" 
+                  material="robot_joint" mass="4"/>
+            
+            <joint name="elbow_pitch" type="hinge" axis="0 1 0" 
+                   range="-150 150" damping="12" armature="0.12"/>
+            
+            <!-- Forearm link -->
+            <body name="forearm" pos="0 0 0.08">
+              <geom name="forearm_link" type="capsule" size="0.05 0.45" pos="0 0 0.45" 
+                    material="robot_body" mass="8"/>
+              
+              <!-- Wrist joint cluster -->
+              <body name="wrist" pos="0 0 0.9">
+                <geom name="wrist_base" type="cylinder" size="0.06 0.05" pos="0 0 0" 
+                      material="robot_joint" mass="3"/>
+                
+                <!-- Wrist roll -->
+                <joint name="wrist_roll" type="hinge" axis="0 0 1" 
+                       range="-180 180" damping="5" armature="0.05"/>
+                
+                <body name="wrist_pitch_body" pos="0 0 0.06">
+                  <geom name="wrist_pitch_geom" type="sphere" size="0.05" 
+                        material="robot_joint" mass="2"/>
+                  
+                  <!-- Wrist pitch -->
+                  <joint name="wrist_pitch" type="hinge" axis="0 1 0" 
+                         range="-90 90" damping="4" armature="0.04"/>
+                  
+                  <body name="wrist_yaw_body" pos="0 0 0.06">
+                    <geom name="wrist_yaw_geom" type="sphere" size="0.045" 
+                          material="robot_joint" mass="1.5"/>
+                    
+                    <!-- Wrist yaw -->
+                    <joint name="wrist_yaw" type="hinge" axis="1 0 0" 
+                           range="-90 90" damping="3" armature="0.03"/>
+                    
+                    <!-- End effector mounting plate -->
+                    <body name="end_effector_plate" pos="0 0 0.08">
+                      <geom name="ee_plate" type="box" size="0.15 0.12 0.03" pos="0 0 0" 
+                            material="robot_body" mass="2"/>
+                      
+                      <!-- Small arm mounting points (3 positions) -->
+                      <site name="small_arm_1_mount" pos="-0.1 0 0.04" size="0.02" rgba="1 0 0 0.5"/>
+                      <site name="small_arm_2_mount" pos="0 0 0.04" size="0.02" rgba="0 1 0 0.5"/>
+                      <site name="small_arm_3_mount" pos="0.1 0 0.04" size="0.02" rgba="0 0 1 0.5"/>
+                      
+                      <!-- Stereo camera mounting -->
+                      <site name="stereo_camera_mount" pos="0 0.08 0.04" size="0.03" rgba="1 1 0 0.5"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  
+  <actuator>
+    <motor name="shoulder_motor" joint="shoulder_pitch" gear="150" 
+           ctrllimited="true" ctrlrange="-1 1" forcerange="-300 300"/>
+    <motor name="elbow_motor" joint="elbow_pitch" gear="120" 
+           ctrllimited="true" ctrlrange="-1 1" forcerange="-250 250"/>
+    <motor name="wrist_roll_motor" joint="wrist_roll" gear="50" 
+           ctrllimited="true" ctrlrange="-1 1" forcerange="-100 100"/>
+    <motor name="wrist_pitch_motor" joint="wrist_pitch" gear="40" 
+           ctrllimited="true" ctrlrange="-1 1" forcerange="-80 80"/>
+    <motor name="wrist_yaw_motor" joint="wrist_yaw" gear="40" 
+           ctrllimited="true" ctrlrange="-1 1" forcerange="-80 80"/>
+  </actuator>
+  
+  <sensor>
+    <!-- Joint position and velocity sensors -->
+    <jointpos name="shoulder_pos_sensor" joint="shoulder_pitch"/>
+    <jointvel name="shoulder_vel_sensor" joint="shoulder_pitch"/>
+    <jointpos name="elbow_pos_sensor" joint="elbow_pitch"/>
+    <jointvel name="elbow_vel_sensor" joint="elbow_pitch"/>
+    <jointpos name="wrist_roll_pos_sensor" joint="wrist_roll"/>
+    <jointvel name="wrist_roll_vel_sensor" joint="wrist_roll"/>
+    <jointpos name="wrist_pitch_pos_sensor" joint="wrist_pitch"/>
+    <jointvel name="wrist_pitch_vel_sensor" joint="wrist_pitch"/>
+    <jointpos name="wrist_yaw_pos_sensor" joint="wrist_yaw"/>
+    <jointvel name="wrist_yaw_vel_sensor" joint="wrist_yaw"/>
+    
+    <!-- End effector pose -->
+    <framepos name="ee_position" objtype="site" objname="small_arm_1_mount"/>
+    <framequat name="ee_orientation" objtype="site" objname="small_arm_1_mount"/>
+  </sensor>
+</mujoco>

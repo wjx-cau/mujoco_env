@@ -1,0 +1,70 @@
+<mujoco>
+  <!-- Parallel jaw gripper for sample collection and fruit harvesting -->
+  
+  <worldbody>
+    <body name="gripper_tool" pos="0 0 0">
+      <!-- Gripper base/palm -->
+      <geom name="gripper_palm" type="box" size="0.03 0.04 0.02" pos="0 0 0" 
+            material="gripper" mass="0.2"/>
+      
+      <!-- Left finger -->
+      <body name="left_finger" pos="-0.025 0 0.02">
+        <joint name="left_finger_joint" type="slide" axis="1 0 0" 
+               range="0 0.04" damping="1.0" stiffness="30"/>
+        
+        <!-- Finger phalanx 1 -->
+        <geom name="left_finger_1" type="box" size="0.008 0.015 0.04" 
+              pos="0 0 0.04" material="gripper" mass="0.03"/>
+        
+        <!-- Finger phalanx 2 (tip) -->
+        <body name="left_fingertip" pos="0 0 0.08">
+          <joint name="left_fingertip_joint" type="hinge" axis="0 1 0" 
+                 range="0 90" damping="0.5" stiffness="15"/>
+          <geom name="left_fingertip_geom" type="box" size="0.008 0.015 0.025" 
+                pos="0 0 0.025" material="gripper" mass="0.02"/>
+          
+          <!-- Soft contact pad -->
+          <geom name="left_pad" type="sphere" size="0.012" pos="0 0 0.05" 
+                rgba="0.3 0.3 0.3 1" friction="2.0 0.1 0.1" mass="0.01"/>
+        </body>
+      </body>
+      
+      <!-- Right finger (symmetric) -->
+      <body name="right_finger" pos="0.025 0 0.02">
+        <joint name="right_finger_joint" type="slide" axis="-1 0 0" 
+               range="0 0.04" damping="1.0" stiffness="30"/>
+        
+        <geom name="right_finger_1" type="box" size="0.008 0.015 0.04" 
+              pos="0 0 0.04" material="gripper" mass="0.03"/>
+        
+        <body name="right_fingertip" pos="0 0 0.08">
+          <joint name="right_fingertip_joint" type="hinge" axis="0 1 0" 
+                 range="0 90" damping="0.5" stiffness="15"/>
+          <geom name="right_fingertip_geom" type="box" size="0.008 0.015 0.025" 
+                pos="0 0 0.025" material="gripper" mass="0.02"/>
+          
+          <geom name="right_pad" type="sphere" size="0.012" pos="0 0 0.05" 
+                rgba="0.3 0.3 0.3 1" friction="2.0 0.1 0.1" mass="0.01"/>
+        </body>
+      </body>
+      
+      <!-- Grasp center site -->
+      <site name="grasp_center" pos="0 0 0.1" size="0.01"/>
+    </body>
+  </worldbody>
+  
+  <actuator>
+    <!-- Coupled finger control -->
+    <motor name="gripper_motor" joint="left_finger_joint" gear="25" 
+           ctrllimited="true" ctrlrange="0 1"/>
+    <motor name="left_tip_motor" joint="left_fingertip_joint" gear="10" 
+           ctrllimited="true" ctrlrange="0 1"/>
+    <motor name="right_tip_motor" joint="right_fingertip_joint" gear="10" 
+           ctrllimited="true" ctrlrange="0 1"/>
+  </actuator>
+  
+  <equality>
+    <!-- Couple left and right fingers for symmetric grip -->
+    <joint joint1="left_finger_joint" joint2="right_finger_joint" polycoef="0 1 0 0 0"/>
+  </equality>
+</mujoco>

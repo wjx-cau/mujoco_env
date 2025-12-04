@@ -1,0 +1,741 @@
+<mujoco model="greenhouse_robot_environment">
+  <!-- 
+    Greenhouse Agricultural Robot Simulation Environment
+    
+    Project: Intelligent Robotic System for Closed Plant Factory
+    Components:
+    - Rail-based mobile platform with 3-DOF positioning (slide, lift, rotate)
+    - Main 5-DOF manipulator arm for coarse positioning
+    - Three 4-DOF collaborative small arms for precision tasks
+    - Stereo RGB-D camera system for 3D perception and SLAM
+    - Modular end-effector system (clipper, sprayer, gripper)
+    - Greenhouse environment with tomato plant rows
+    
+    Research Focus:
+    - Active perception and 3D mapping (RAFT-Stereo + SLAM)
+    - Hierarchical control architecture (VLM + DRL)
+    - Multi-arm coordination and tool switching
+  -->
+  
+  <compiler angle="degree" coordinate="local" inertiafromgeom="true" autolimits="true"/>
+  
+  <option timestep="0.002" iterations="50" solver="Newton" tolerance="1e-10" gravity="0 0 -9.81"/>
+  
+  <!-- 离屏渲染配置 - 支持高分辨率图像输出 -->
+  <visual>
+    <global offwidth="2560" offheight="1440"/>
+  </visual>
+  
+  <size njmax="5000" nconmax="1000" nstack="1000000"/>
+  
+  <default>
+    <joint damping="1" armature="0.01"/>
+    <geom condim="3" friction="1 0.5 0.005" rgba="0.8 0.8 0.8 1"/>
+    <motor ctrllimited="true" ctrlrange="-1 1"/>
+    <site size="0.01" rgba="0.5 0.5 0.5 0.3"/>
+  </default>
+  
+  <asset>
+    <!-- Materials -->
+    <material name="greenhouse_glass" rgba="0.8 0.9 1.0 0.3" specular="0.9" shininess="0.8"/>
+    <material name="greenhouse_frame" rgba="0.7 0.7 0.7 1.0" specular="0.5" shininess="0.3"/>
+    <material name="ground" rgba="0.4 0.3 0.2 1.0" specular="0.1" shininess="0.1"/>
+    <material name="stem" rgba="0.2 0.5 0.2 1.0" specular="0.2" shininess="0.1"/>
+    <material name="leaf_healthy" rgba="0.1 0.7 0.2 1.0" specular="0.3" shininess="0.2"/>
+    <material name="leaf_diseased" rgba="0.6 0.5 0.1 1.0" specular="0.3" shininess="0.2"/>
+    <material name="tomato_green" rgba="0.3 0.7 0.3 1.0" specular="0.4" shininess="0.3"/>
+    <material name="tomato_ripe" rgba="0.9 0.2 0.1 1.0" specular="0.5" shininess="0.4"/>
+    <material name="robot_body" rgba="0.2 0.3 0.4 1.0" specular="0.6" shininess="0.5"/>
+    <material name="robot_joint" rgba="0.3 0.3 0.3 1.0" specular="0.7" shininess="0.6"/>
+    <material name="rail" rgba="0.5 0.5 0.6 1.0" specular="0.8" shininess="0.7"/>
+    <material name="sprayer_body" rgba="0.8 0.8 0.2 1.0" specular="0.5" shininess="0.3"/>
+    <material name="clipper_blade" rgba="0.7 0.7 0.8 1.0" specular="0.9" shininess="0.8"/>
+    <material name="gripper" rgba="0.2 0.2 0.2 1.0" specular="0.6" shininess="0.5"/>
+    
+    <!-- Textures -->
+    <texture name="skybox" type="skybox" builtin="gradient" rgb1="0.4 0.6 0.8" rgb2="0.8 0.9 1.0" width="512" height="512"/>
+    <texture name="ground_checker" type="2d" builtin="checker" rgb1="0.3 0.2 0.1" rgb2="0.4 0.3 0.2" width="512" height="512" mark="edge" markrgb="0.2 0.2 0.2"/>
+    <texture name="metal" type="2d" builtin="flat" rgb1="0.6 0.6 0.7" width="128" height="128"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.1 0.1 0.1" rgb2="0.2 0.2 0.2" width="256" height="256" mark="edge" markrgb="0.3 0.3 0.3"/>
+    <texture name="ground_tex" type="2d" builtin="checker" rgb1="0.3 0.2 0.1" rgb2="0.4 0.3 0.2" width="512" height="512" mark="edge" markrgb="0.2 0.2 0.2"/>
+  </asset>
+  
+  <worldbody>
+    <!-- Global lighting -->
+    <light name="sun" pos="0 0 10" dir="0 0 -1" diffuse="1.0 1.0 1.0" 
+           specular="0.4 0.4 0.4" directional="true" castshadow="true"/>
+    <light name="fill_light_1" pos="-3 0 6" dir="0.3 0 -1" diffuse="0.6 0.6 0.6" 
+           specular="0.2 0.2 0.2" directional="false" castshadow="false"/>
+    <light name="fill_light_2" pos="3 0 6" dir="-0.3 0 -1" diffuse="0.6 0.6 0.6" 
+           specular="0.2 0.2 0.2" directional="false" castshadow="false"/>
+    
+    <!-- Ground plane -->
+    <geom name="ground" type="plane" size="15 10 0.1" pos="0 0 0" 
+          material="ground" condim="3" friction="1 0.1 0.1"/>
+    
+    <!-- Greenhouse structure and plants - included inline for now -->
+    <!-- TODO: Fix include directives for scene files -->
+    
+    <!-- Rail-based robot system -->
+    <body name="robot_system" pos="0 0 0">
+      <!-- Rail track (fixed) -->
+      <geom name="rail_track" type="box" size="5.0 0.05 0.03" pos="0 0 0.03" 
+            material="rail" mass="50" contype="0" conaffinity="0"/>
+      
+      <!-- Mobile platform carriage -->
+      <body name="rail_carriage" pos="0 0 0.1">
+        <geom name="carriage_base" type="box" size="0.3 0.25 0.08" pos="0 0 0" 
+              material="robot_body" mass="30"/>
+        <joint name="rail_slide" type="slide" axis="1 0 0" range="-4.5 4.5" 
+               damping="50" armature="0.5"/>
+        
+        <!-- Vertical lift mechanism -->
+        <body name="vertical_lift" pos="0 0 0.1">
+          <geom name="lift_column" type="cylinder" size="0.06 0.8" pos="0 0 0.8" 
+                material="robot_body" mass="20"/>
+          <joint name="vertical_lift" type="slide" axis="0 0 1" range="0 1.5" 
+                 damping="40" armature="0.3"/>
+          
+          <!-- Rotation base -->
+          <body name="rotation_base" pos="0 0 1.7">
+            <geom name="rotation_base_geom" type="cylinder" size="0.15 0.06" pos="0 0 0" 
+                  material="robot_joint" mass="10"/>
+            <joint name="base_rotation" type="hinge" axis="0 0 1" range="-180 180" 
+                   damping="20" armature="0.2"/>
+            
+            <!-- Main arm shoulder -->
+            <body name="main_shoulder" pos="0 0 0.08">
+              <geom name="shoulder_geom" type="sphere" size="0.08" 
+                    material="robot_joint" mass="5"/>
+              <joint name="main_shoulder" type="hinge" axis="0 1 0" range="-120 120" 
+                     damping="15" armature="0.15"/>
+              
+              <!-- Main upper arm -->
+              <body name="main_upper_arm" pos="0 0 0.1">
+                <geom name="upper_arm_link" type="capsule" size="0.06 0.5" pos="0 0 0.5" 
+                      material="robot_body" mass="12"/>
+                
+                <!-- Main elbow -->
+                <body name="main_elbow" pos="0 0 1.0">
+                  <geom name="elbow_geom" type="sphere" size="0.07" 
+                        material="robot_joint" mass="4"/>
+                  <joint name="main_elbow" type="hinge" axis="0 1 0" range="-150 150" 
+                         damping="12" armature="0.12"/>
+                  
+                  <!-- Main forearm -->
+                  <body name="main_forearm" pos="0 0 0.08">
+                    <geom name="forearm_link" type="capsule" size="0.05 0.45" pos="0 0 0.45" 
+                          material="robot_body" mass="8"/>
+                    
+                    <!-- Main wrist -->
+                    <body name="main_wrist" pos="0 0 0.9">
+                      <geom name="wrist_base" type="cylinder" size="0.06 0.05" pos="0 0 0" 
+                            material="robot_joint" mass="3"/>
+                      <joint name="main_wrist_roll" type="hinge" axis="0 0 1" range="-180 180" 
+                             damping="5" armature="0.05"/>
+                      
+                      <body name="wrist_pitch_body" pos="0 0 0.06">
+                        <geom name="wrist_pitch_geom" type="sphere" size="0.05" 
+                              material="robot_joint" mass="2"/>
+                        <joint name="main_wrist_pitch" type="hinge" axis="0 1 0" range="-90 90" 
+                               damping="4" armature="0.04"/>
+                        
+                        <body name="wrist_yaw_body" pos="0 0 0.06">
+                          <geom name="wrist_yaw_geom" type="sphere" size="0.045" 
+                                material="robot_joint" mass="1.5"/>
+                          <joint name="main_wrist_yaw" type="hinge" axis="1 0 0" range="-90 90" 
+                                 damping="3" armature="0.03"/>
+                          
+                          <!-- End effector plate with small arms -->
+                          <body name="ee_plate" pos="0 0 0.08">
+                            <geom name="ee_plate_geom" type="box" size="0.15 0.12 0.03" pos="0 0 0" 
+                                  material="robot_body" mass="2"/>
+                            
+                            <!-- Small arm 1 (left) -->
+                            <body name="small_arm_1_base" pos="-0.1 0 0.04">
+                              <geom name="small_1_base" type="cylinder" size="0.03 0.02" pos="0 0 0" 
+                                    material="robot_joint" mass="0.5"/>
+                              
+                              <body name="small_1_link1" pos="0 0 0.02">
+                                <joint name="small_1_j1" type="hinge" axis="0 0 1" range="-180 180" 
+                                       damping="2" armature="0.01"/>
+                                <geom name="small_1_l1" type="capsule" size="0.02 0.12" pos="0 0 0.12" 
+                                      material="robot_body" mass="0.8"/>
+                                
+                                <body name="small_1_link2" pos="0 0 0.24">
+                                  <joint name="small_1_j2" type="hinge" axis="0 1 0" range="-90 90" 
+                                         damping="1.5" armature="0.008"/>
+                                  <geom name="small_1_l2" type="capsule" size="0.018 0.1" pos="0 0 0.1" 
+                                        material="robot_body" mass="0.6"/>
+                                  
+                                  <body name="small_1_link3" pos="0 0 0.2">
+                                    <joint name="small_1_j3" type="hinge" axis="0 1 0" range="-120 120" 
+                                           damping="1" armature="0.006"/>
+                                    <geom name="small_1_l3" type="capsule" size="0.015 0.08" pos="0 0 0.08" 
+                                          material="robot_body" mass="0.4"/>
+                                    
+                                    <body name="small_1_link4" pos="0 0 0.16">
+                                      <joint name="small_1_j4" type="hinge" axis="0 0 1" range="-180 180" 
+                                             damping="0.5" armature="0.004"/>
+                                      <geom name="small_1_wrist" type="cylinder" size="0.02 0.03" pos="0 0 0.03" 
+                                            material="robot_joint" mass="0.3"/>
+                                      
+                                      <body name="small_1_tool_mount" pos="0 0 0.07">
+                                        <geom name="small_1_mount" type="cylinder" size="0.025 0.015" pos="0 0 0" 
+                                              material="robot_body" mass="0.2"/>
+                                        <joint name="small_1_tool_rot" type="hinge" axis="0 0 1" range="0 360" 
+                                               damping="0.3" armature="0.002"/>
+                                        <site name="small_1_ee" pos="0.03 0 0.02" size="0.01" rgba="1 0 0 0.5"/>
+                                        
+                                        <!-- 深度相机 (Depth Camera) -->
+                                        <body name="small_1_depth_camera" pos="0 0 0.03">
+                                          <geom name="depth_cam_body" type="box" size="0.025 0.02 0.02" pos="0 0 0.02" 
+                                                rgba="0.1 0.1 0.2 1" mass="0.15"/>
+                                          <geom name="depth_cam_lens" type="cylinder" size="0.008 0.01" pos="0 0.025 0.02" 
+                                                euler="90 0 0" rgba="0.05 0.05 0.1 1"/>
+                                          <camera name="small_1_depth" mode="fixed" pos="0 0.03 0.02" euler="0 0 0" 
+                                                  fovy="58" resolution="640 480"/>
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                            
+                            <!-- Small arm 2 (center) -->
+                            <body name="small_arm_2_base" pos="0 0 0.04">
+                              <geom name="small_2_base" type="cylinder" size="0.03 0.02" pos="0 0 0" 
+                                    material="robot_joint" mass="0.5"/>
+                              
+                              <body name="small_2_link1" pos="0 0 0.02">
+                                <joint name="small_2_j1" type="hinge" axis="0 0 1" range="-180 180" 
+                                       damping="2" armature="0.01"/>
+                                <geom name="small_2_l1" type="capsule" size="0.02 0.12" pos="0 0 0.12" 
+                                      material="robot_body" mass="0.8"/>
+                                
+                                <body name="small_2_link2" pos="0 0 0.24">
+                                  <joint name="small_2_j2" type="hinge" axis="0 1 0" range="-90 90" 
+                                         damping="1.5" armature="0.008"/>
+                                  <geom name="small_2_l2" type="capsule" size="0.018 0.1" pos="0 0 0.1" 
+                                        material="robot_body" mass="0.6"/>
+                                  
+                                  <body name="small_2_link3" pos="0 0 0.2">
+                                    <joint name="small_2_j3" type="hinge" axis="0 1 0" range="-120 120" 
+                                           damping="1" armature="0.006"/>
+                                    <geom name="small_2_l3" type="capsule" size="0.015 0.08" pos="0 0 0.08" 
+                                          material="robot_body" mass="0.4"/>
+                                    
+                                    <body name="small_2_link4" pos="0 0 0.16">
+                                      <joint name="small_2_j4" type="hinge" axis="0 0 1" range="-180 180" 
+                                             damping="0.5" armature="0.004"/>
+                                      <geom name="small_2_wrist" type="cylinder" size="0.02 0.03" pos="0 0 0.03" 
+                                            material="robot_joint" mass="0.3"/>
+                                      
+                                      <body name="small_2_tool_mount" pos="0 0 0.07">
+                                        <geom name="small_2_mount" type="cylinder" size="0.025 0.015" pos="0 0 0" 
+                                              material="robot_body" mass="0.2"/>
+                                        <joint name="small_2_tool_rot" type="hinge" axis="0 0 1" range="0 360" 
+                                               damping="0.3" armature="0.002"/>
+                                        <site name="small_2_ee" pos="0.03 0 0.02" size="0.01" rgba="0 1 0 0.5"/>
+                                        
+                                        <!-- RGB相机 (RGB Camera) -->
+                                        <body name="small_2_rgb_camera" pos="0 0 0.03">
+                                          <geom name="rgb_cam_body" type="box" size="0.025 0.02 0.02" pos="0 0 0.02" 
+                                                rgba="0.2 0.1 0.1 1" mass="0.15"/>
+                                          <geom name="rgb_cam_lens" type="cylinder" size="0.008 0.01" pos="0 0.025 0.02" 
+                                                euler="90 0 0" rgba="0.1 0.05 0.05 1"/>
+                                          <camera name="small_2_rgb" mode="fixed" pos="0 0.03 0.02" euler="0 0 0" 
+                                                  fovy="60" resolution="1280 720"/>
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                            
+                            <!-- Small arm 3 (right) -->
+                            <body name="small_arm_3_base" pos="0.1 0 0.04">
+                              <geom name="small_3_base" type="cylinder" size="0.03 0.02" pos="0 0 0" 
+                                    material="robot_joint" mass="0.5"/>
+                              
+                              <body name="small_3_link1" pos="0 0 0.02">
+                                <joint name="small_3_j1" type="hinge" axis="0 0 1" range="-180 180" 
+                                       damping="2" armature="0.01"/>
+                                <geom name="small_3_l1" type="capsule" size="0.02 0.12" pos="0 0 0.12" 
+                                      material="robot_body" mass="0.8"/>
+                                
+                                <body name="small_3_link2" pos="0 0 0.24">
+                                  <joint name="small_3_j2" type="hinge" axis="0 1 0" range="-90 90" 
+                                         damping="1.5" armature="0.008"/>
+                                  <geom name="small_3_l2" type="capsule" size="0.018 0.1" pos="0 0 0.1" 
+                                        material="robot_body" mass="0.6"/>
+                                  
+                                  <body name="small_3_link3" pos="0 0 0.2">
+                                    <joint name="small_3_j3" type="hinge" axis="0 1 0" range="-120 120" 
+                                           damping="1" armature="0.006"/>
+                                    <geom name="small_3_l3" type="capsule" size="0.015 0.08" pos="0 0 0.08" 
+                                          material="robot_body" mass="0.4"/>
+                                    
+                                    <body name="small_3_link4" pos="0 0 0.16">
+                                      <joint name="small_3_j4" type="hinge" axis="0 0 1" range="-180 180" 
+                                             damping="0.5" armature="0.004"/>
+                                      <geom name="small_3_wrist" type="cylinder" size="0.02 0.03" pos="0 0 0.03" 
+                                            material="robot_joint" mass="0.3"/>
+                                      
+                                      <body name="small_3_tool_mount" pos="0 0 0.07">
+                                        <geom name="small_3_mount" type="cylinder" size="0.025 0.015" pos="0 0 0" 
+                                              material="robot_body" mass="0.2"/>
+                                        <joint name="small_3_tool_rot" type="hinge" axis="0 0 1" range="0 360" 
+                                               damping="0.3" armature="0.002"/>
+                                        <site name="small_3_ee" pos="0.03 0 0.02" size="0.01" rgba="0 0 1 0.5"/>
+                                        
+                                        <!-- 平行夹爪 (Parallel Gripper) -->
+                                        <body name="small_3_gripper" pos="0 0 0.03">
+                                          <!-- 夹爪基座 -->
+                                          <geom name="gripper_base" type="box" size="0.03 0.025 0.015" pos="0 0 0.015" 
+                                                rgba="0.3 0.3 0.3 1" mass="0.15"/>
+                                          
+                                          <!-- 左爪 -->
+                                          <body name="left_finger" pos="-0.02 0 0.03">
+                                            <joint name="gripper_left" type="slide" axis="1 0 0" range="-0.02 0" 
+                                                   damping="0.5" armature="0.001"/>
+                                            <geom name="left_finger_geom" type="box" size="0.008 0.015 0.025" pos="0 0 0.025" 
+                                                  rgba="0.4 0.4 0.4 1" mass="0.05"/>
+                                            <geom name="left_finger_tip" type="box" size="0.006 0.012 0.008" pos="0 0 0.055" 
+                                                  rgba="0.5 0.5 0.5 1" mass="0.02"/>
+                                          </body>
+                                          
+                                          <!-- 右爪 -->
+                                          <body name="right_finger" pos="0.02 0 0.03">
+                                            <joint name="gripper_right" type="slide" axis="-1 0 0" range="-0.02 0" 
+                                                   damping="0.5" armature="0.001"/>
+                                            <geom name="right_finger_geom" type="box" size="0.008 0.015 0.025" pos="0 0 0.025" 
+                                                  rgba="0.4 0.4 0.4 1" mass="0.05"/>
+                                            <geom name="right_finger_tip" type="box" size="0.006 0.012 0.008" pos="0 0 0.055" 
+                                                  rgba="0.5 0.5 0.5 1" mass="0.02"/>
+                                          </body>
+                                        </body>
+                                      </body>
+                                    </body>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                            
+                            <!-- Stereo camera rig -->
+                            <body name="camera_rig" pos="0 0.1 0.04">
+                              <geom name="camera_bar" type="box" size="0.08 0.02 0.015" pos="0 0 0" 
+                                    rgba="0.2 0.2 0.2 1" mass="0.3"/>
+                              
+                              <body name="left_rgb_camera" pos="-0.06 0 0">
+                                <geom name="left_cam_body" type="box" size="0.015 0.02 0.015" pos="0 0.025 0" 
+                                      rgba="0.1 0.1 0.1 1" mass="0.1"/>
+                                <camera name="left_rgb" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                                        fovy="60" resolution="1280 720"/>
+                              </body>
+                              
+                              <body name="right_rgb_camera" pos="0.06 0 0">
+                                <geom name="right_cam_body" type="box" size="0.015 0.02 0.015" pos="0 0.025 0" 
+                                      rgba="0.1 0.1 0.1 1" mass="0.1"/>
+                                <camera name="right_rgb" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                                        fovy="60" resolution="1280 720"/>
+                              </body>
+                              
+                              <camera name="depth_camera" mode="fixed" pos="0 0.03 0" euler="0 0 0" 
+                                      fovy="58" resolution="640 480"/>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    
+    <!-- Global overview camera -->
+    <camera name="global_view" pos="0 -8 8" xyaxes="1 0 0 0 0.7 0.7" fovy="60" resolution="1920 1080"/>
+  </worldbody>
+  
+  <actuator>
+    <!-- Rail system actuators -->
+    <motor name="rail_motor" joint="rail_slide" gear="100" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-500 500"/>
+    <motor name="lift_motor" joint="vertical_lift" gear="120" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-600 600"/>
+    <motor name="rotation_motor" joint="base_rotation" gear="80" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-400 400"/>
+    
+    <!-- Main arm actuators -->
+    <motor name="shoulder_motor" joint="main_shoulder" gear="150" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-300 300"/>
+    <motor name="elbow_motor" joint="main_elbow" gear="120" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-250 250"/>
+    <motor name="wrist_roll_motor" joint="main_wrist_roll" gear="50" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-100 100"/>
+    <motor name="wrist_pitch_motor" joint="main_wrist_pitch" gear="40" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-80 80"/>
+    <motor name="wrist_yaw_motor" joint="main_wrist_yaw" gear="40" ctrllimited="true" ctrlrange="-1 1" 
+           forcerange="-80 80"/>
+    
+    <!-- Small arm 1 actuators -->
+    <motor name="s1_m1" joint="small_1_j1" gear="20" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_m2" joint="small_1_j2" gear="18" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_m3" joint="small_1_j3" gear="15" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_m4" joint="small_1_j4" gear="10" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s1_tool" joint="small_1_tool_rot" gear="8" ctrllimited="true" ctrlrange="-1 1"/>
+    
+    <!-- Small arm 2 actuators -->
+    <motor name="s2_m1" joint="small_2_j1" gear="20" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_m2" joint="small_2_j2" gear="18" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_m3" joint="small_2_j3" gear="15" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_m4" joint="small_2_j4" gear="10" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s2_tool" joint="small_2_tool_rot" gear="8" ctrllimited="true" ctrlrange="-1 1"/>
+    
+    <!-- Small arm 3 actuators -->
+    <motor name="s3_m1" joint="small_3_j1" gear="20" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_m2" joint="small_3_j2" gear="18" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_m3" joint="small_3_j3" gear="15" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_m4" joint="small_3_j4" gear="10" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="s3_tool" joint="small_3_tool_rot" gear="8" ctrllimited="true" ctrlrange="-1 1"/>
+    
+    <!-- Gripper actuators -->
+    <motor name="gripper_motor" joint="gripper_left" gear="50" ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="gripper_motor_right" joint="gripper_right" gear="50" ctrllimited="true" ctrlrange="-1 1"/>
+  </actuator>
+  
+  <sensor>
+    <!-- Rail system sensors -->
+    <jointpos name="rail_pos" joint="rail_slide"/>
+    <jointvel name="rail_vel" joint="rail_slide"/>
+    <jointpos name="lift_pos" joint="vertical_lift"/>
+    <jointvel name="lift_vel" joint="vertical_lift"/>
+    <jointpos name="rotation_pos" joint="base_rotation"/>
+    <jointvel name="rotation_vel" joint="base_rotation"/>
+    
+    <!-- Main arm sensors -->
+    <jointpos name="shoulder_pos" joint="main_shoulder"/>
+    <jointvel name="shoulder_vel" joint="main_shoulder"/>
+    <jointpos name="elbow_pos" joint="main_elbow"/>
+    <jointvel name="elbow_vel" joint="main_elbow"/>
+    <jointpos name="wrist_roll_pos" joint="main_wrist_roll"/>
+    <jointvel name="wrist_roll_vel" joint="main_wrist_roll"/>
+    <jointpos name="wrist_pitch_pos" joint="main_wrist_pitch"/>
+    <jointvel name="wrist_pitch_vel" joint="main_wrist_pitch"/>
+    <jointpos name="wrist_yaw_pos" joint="main_wrist_yaw"/>
+    <jointvel name="wrist_yaw_vel" joint="main_wrist_yaw"/>
+    
+    <!-- Small arm 1 sensors -->
+    <jointpos name="s1_j1_pos" joint="small_1_j1"/>
+    <jointvel name="s1_j1_vel" joint="small_1_j1"/>
+    <jointpos name="s1_j2_pos" joint="small_1_j2"/>
+    <jointvel name="s1_j2_vel" joint="small_1_j2"/>
+    <jointpos name="s1_j3_pos" joint="small_1_j3"/>
+    <jointvel name="s1_j3_vel" joint="small_1_j3"/>
+    <jointpos name="s1_j4_pos" joint="small_1_j4"/>
+    <jointvel name="s1_j4_vel" joint="small_1_j4"/>
+    <jointpos name="s1_tool_pos" joint="small_1_tool_rot"/>
+    
+    <!-- Small arm 2 sensors -->
+    <jointpos name="s2_j1_pos" joint="small_2_j1"/>
+    <jointvel name="s2_j1_vel" joint="small_2_j1"/>
+    <jointpos name="s2_j2_pos" joint="small_2_j2"/>
+    <jointvel name="s2_j2_vel" joint="small_2_j2"/>
+    <jointpos name="s2_j3_pos" joint="small_2_j3"/>
+    <jointvel name="s2_j3_vel" joint="small_2_j3"/>
+    <jointpos name="s2_j4_pos" joint="small_2_j4"/>
+    <jointvel name="s2_j4_vel" joint="small_2_j4"/>
+    <jointpos name="s2_tool_pos" joint="small_2_tool_rot"/>
+    
+    <!-- Small arm 3 sensors -->
+    <jointpos name="s3_j1_pos" joint="small_3_j1"/>
+    <jointvel name="s3_j1_vel" joint="small_3_j1"/>
+    <jointpos name="s3_j2_pos" joint="small_3_j2"/>
+    <jointvel name="s3_j2_vel" joint="small_3_j2"/>
+    <jointpos name="s3_j3_pos" joint="small_3_j3"/>
+    <jointvel name="s3_j3_vel" joint="small_3_j3"/>
+    <jointpos name="s3_j4_pos" joint="small_3_j4"/>
+    <jointvel name="s3_j4_vel" joint="small_3_j4"/>
+    <jointpos name="s3_tool_pos" joint="small_3_tool_rot"/>
+    
+    <!-- End effector position sensors -->
+    <framepos name="s1_ee_pos" objtype="site" objname="small_1_ee"/>
+    <framequat name="s1_ee_quat" objtype="site" objname="small_1_ee"/>
+    <framepos name="s2_ee_pos" objtype="site" objname="small_2_ee"/>
+    <framequat name="s2_ee_quat" objtype="site" objname="small_2_ee"/>
+    <framepos name="s3_ee_pos" objtype="site" objname="small_3_ee"/>
+    <framequat name="s3_ee_quat" objtype="site" objname="small_3_ee"/>
+    
+    <!-- Camera pose sensors -->
+    <framepos name="camera_pos" objtype="body" objname="camera_rig"/>
+    <framequat name="camera_quat" objtype="body" objname="camera_rig"/>
+    <framelinvel name="camera_vel" objtype="body" objname="camera_rig"/>
+    <frameangvel name="camera_angvel" objtype="body" objname="camera_rig"/>
+  </sensor>
+  
+  <!-- 温室场景 -->
+  <worldbody>
+    <!-- 地面 -->
+    <geom name="floor" type="plane" size="10 10 0.1" rgba="0.5 0.5 0.5 1" friction="1 0.5 0.005"/>
+    
+    <!-- 温室框架 -->
+    <body name="greenhouse" pos="0 0 0">
+      <!-- 立柱 (4根) -->
+      <geom name="column_1" type="cylinder" size="0.05 2.5" pos="-3 -2 2.5" rgba="0.3 0.3 0.3 1"/>
+      <geom name="column_2" type="cylinder" size="0.05 2.5" pos="3 -2 2.5" rgba="0.3 0.3 0.3 1"/>
+      <geom name="column_3" type="cylinder" size="0.05 2.5" pos="-3 2 2.5" rgba="0.3 0.3 0.3 1"/>
+      <geom name="column_4" type="cylinder" size="0.05 2.5" pos="3 2 2.5" rgba="0.3 0.3 0.3 1"/>
+      
+      <!-- 横梁 -->
+      <geom name="beam_1" type="box" size="3 0.05 0.05" pos="0 -2 5" rgba="0.3 0.3 0.3 1"/>
+      <geom name="beam_2" type="box" size="3 0.05 0.05" pos="0 2 5" rgba="0.3 0.3 0.3 1"/>
+      <geom name="beam_3" type="box" size="0.05 2 0.05" pos="-3 0 5" rgba="0.3 0.3 0.3 1"/>
+      <geom name="beam_4" type="box" size="0.05 2 0.05" pos="3 0 5" rgba="0.3 0.3 0.3 1"/>
+      
+      <!-- 玻璃顶棚 (半透明) -->
+      <geom name="roof" type="box" size="3 2 0.01" pos="0 0 5" rgba="0.7 0.9 1.0 0.3" contype="0" conaffinity="0"/>
+    </body>
+    
+    <!-- 植物种植架 - 垂直于导轨分布 -->
+    <!-- 导轨沿Y轴，植株沿X轴垂直排列，架高到0.8m与机械臂同高 -->
+    <body name="plant_support_frame" pos="0 0.8 0">
+      <!-- 种植架支撑结构 -->
+      <geom name="support_column_1" type="box" size="0.05 0.05 0.8" pos="-3.2 0 0.8" rgba="0.5 0.5 0.5 1"/>
+      <geom name="support_column_2" type="box" size="0.05 0.05 0.8" pos="3.2 0 0.8" rgba="0.5 0.5 0.5 1"/>
+      <geom name="support_beam" type="box" size="3.2 0.08 0.05" pos="0 0 1.6" rgba="0.5 0.5 0.5 1"/>
+      
+      <!-- 种植托盘 -->
+      <geom name="plant_tray" type="box" size="3.2 0.3 0.02" pos="0 0 1.62" rgba="0.3 0.2 0.1 1"/>
+      
+      <!-- 植株排列区域 -->
+      <body name="plant_row" pos="0 0 1.62">
+      <!-- 植株1 -->
+      <body name="plant_1" pos="-3.0 0 0">
+        <!-- 土壤基座 -->
+        <geom name="soil_1" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        
+        <!-- 主茎干（棕色） -->
+        <geom name="stem_1" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        
+        <!-- 7片叶子（椭圆形盒子）+ 叶茎 - 螺旋分布 -->
+        <!-- 第1层叶子 (0.34m高, 0度) -->
+        <geom name="leaf_stem_1_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_1_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        
+        <!-- 第2层 (0.43m, 51.4度) -->
+        <geom name="leaf_stem_1_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_1_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        
+        <!-- 第3层 (0.52m, 102.8度) -->
+        <geom name="leaf_stem_1_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_1_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        
+        <!-- 第4层 (0.61m, 154.2度) -->
+        <geom name="leaf_stem_1_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_1_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        
+        <!-- 第5层 (0.70m, 205.6度) -->
+        <geom name="leaf_stem_1_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_1_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        
+        <!-- 第6层 (0.79m, 257度) -->
+        <geom name="leaf_stem_1_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_1_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        
+        <!-- 第7层 (0.88m, 308.4度) -->
+        <geom name="leaf_stem_1_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_1_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        
+        <!-- 顶部番茄（红色球） -->
+        <geom name="tomato_1" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株2 -->
+      <body name="plant_2" pos="-2.25 0 0">
+        <geom name="soil_2" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_2" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_2_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_2_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_2_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_2_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_2_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_2_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_2_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_2_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_2_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_2_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_2_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_2_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_2_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_2_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_2" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株3 -->
+      <body name="plant_3" pos="-1.5 0 0">
+        <geom name="soil_3" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_3" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_3_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_3_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_3_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_3_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_3_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_3_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_3_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_3_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_3_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_3_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_3_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_3_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_3_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_3_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_3" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株4 -->
+      <body name="plant_4" pos="-0.75 0 0">
+        <geom name="soil_4" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_4" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_4_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_4_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_4_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_4_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_4_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_4_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_4_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_4_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_4_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_4_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_4_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_4_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_4_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_4_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_4" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株5 (中心位置) -->
+      <body name="plant_5" pos="0 0 0">
+        <geom name="soil_5" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_5" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_5_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_5_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_5_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_5_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_5_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_5_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_5_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_5_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_5_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_5_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_5_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_5_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_5_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_5_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_5" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株6 -->
+      <body name="plant_6" pos="0.75 0 0">
+        <geom name="soil_6" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_6" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_6_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_6_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_6_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_6_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_6_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_6_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_6_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_6_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_6_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_6_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_6_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_6_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_6_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_6_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_6" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株7 -->
+      <body name="plant_7" pos="1.5 0 0">
+        <geom name="soil_7" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_7" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_7_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_7_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_7_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_7_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_7_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_7_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_7_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_7_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_7_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_7_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_7_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_7_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_7_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_7_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_7" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株8 -->
+      <body name="plant_8" pos="2.25 0 0">
+        <geom name="soil_8" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_8" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_8_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_8_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_8_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_8_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_8_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_8_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_8_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_8_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_8_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_8_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_8_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_8_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_8_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_8_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_8" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      
+      <!-- 植株9 -->
+      <body name="plant_9" pos="3.0 0 0">
+        <geom name="soil_9" type="cylinder" size="0.20 0.052" pos="0 0 0.052" rgba="0.4 0.25 0.1 1"/>
+        <geom name="stem_9" type="cylinder" size="0.024 0.423" pos="0 0 0.527" rgba="0.4 0.25 0.1 1"/>
+        <geom name="leaf_stem_9_1" type="cylinder" size="0.0065 0.055" pos="0.055 0 0.34" euler="0 75 0" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_9_1" type="box" size="0.143 0.104 0.0033" pos="0.156 0 0.34" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_9_2" type="cylinder" size="0.0065 0.053" pos="0.033 0.043 0.43" euler="0 75 51.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_9_2" type="box" size="0.139 0.101 0.0033" pos="0.097 0.127 0.43" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_9_3" type="cylinder" size="0.0065 0.052" pos="-0.033 0.043 0.52" euler="0 75 102.8" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_9_3" type="box" size="0.135 0.099 0.0033" pos="-0.097 0.127 0.52" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_9_4" type="cylinder" size="0.0065 0.049" pos="-0.051 -0.019 0.61" euler="0 75 154.2" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_9_4" type="box" size="0.131 0.096 0.0033" pos="-0.149 -0.055 0.61" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_9_5" type="cylinder" size="0.0065 0.048" pos="0.002 -0.055 0.70" euler="0 75 205.6" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_9_5" type="box" size="0.127 0.094 0.0033" pos="0.005 -0.160 0.70" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_9_6" type="cylinder" size="0.0065 0.047" pos="0.049 -0.024 0.79" euler="0 75 257" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_9_6" type="box" size="0.124 0.091 0.0033" pos="0.143 -0.072 0.79" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="leaf_stem_9_7" type="cylinder" size="0.0065 0.044" pos="0.028 0.035 0.88" euler="0 75 308.4" rgba="0.3 0.6 0.2 1"/>
+        <geom name="leaf_9_7" type="box" size="0.120 0.088 0.0033" pos="0.081 0.103 0.88" euler="20 0 0" rgba="0.2 0.8 0.3 1"/>
+        <geom name="tomato_9" type="sphere" size="0.033" pos="0 0 0.99" rgba="0.9 0.2 0.2 1"/>
+      </body>
+      </body>  <!-- 结束 plant_row -->
+    </body>  <!-- 结束 plant_support_frame -->
+  </worldbody>
+  
+  <keyframe>
+    <!-- Home position (23 DOF, 23 actuators) -->
+    <key name="home" 
+         qpos="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+         ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+    
+    <!-- Ready position (arms extended) -->
+    <key name="ready" 
+         qpos="0 0.5 0 45 -90 0 30 0 0 0 45 -45 0 0 0 45 -45 0 0 0 45 -45 0"
+         ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+  </keyframe>
+</mujoco>

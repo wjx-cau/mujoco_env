@@ -1,0 +1,82 @@
+<mujoco>
+  <!-- Parametric tomato plant model with articulated structure -->
+  
+  <worldbody>
+    <body name="tomato_plant" pos="0 0 0">
+      <!-- Main stem -->
+      <geom name="main_stem" type="cylinder" size="0.015 0.5" pos="0 0 0.5" 
+            material="stem" mass="0.2"/>
+      
+      <!-- Branch level 1 (lower) -->
+      <body name="branch_1" pos="0 0 0.3" euler="0 30 45">
+        <geom name="branch_1_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+              material="stem" mass="0.05"/>
+        
+        <!-- Leaves on branch 1 -->
+        <body name="leaf_1_1" pos="0.05 0 0.1" euler="0 20 0">
+          <geom name="leaf_1_1_geom" type="ellipsoid" size="0.08 0.05 0.001" 
+                material="leaf_healthy" mass="0.01"/>
+        </body>
+        
+        <body name="leaf_1_2" pos="-0.05 0 0.15" euler="0 -20 0">
+          <geom name="leaf_1_2_geom" type="ellipsoid" size="0.08 0.05 0.001" 
+                material="leaf_healthy" mass="0.01"/>
+        </body>
+        
+        <!-- Tomato fruit on branch 1 -->
+        <body name="tomato_1" pos="0 0 0.25">
+          <geom name="tomato_1_geom" type="sphere" size="0.035" 
+                material="tomato_ripe" mass="0.15"/>
+        </body>
+      </body>
+      
+      <!-- Branch level 2 (middle) -->
+      <body name="branch_2" pos="0 0 0.6" euler="0 30 135">
+        <geom name="branch_2_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+              material="stem" mass="0.05"/>
+        
+        <body name="leaf_2_1" pos="0.06 0 0.1" euler="0 25 0">
+          <geom name="leaf_2_1_geom" type="ellipsoid" size="0.09 0.055 0.001" 
+                material="leaf_healthy" mass="0.01"/>
+        </body>
+        
+        <body name="leaf_2_2" pos="-0.04 0 0.15" euler="0 -15 0">
+          <geom name="leaf_2_2_geom" type="ellipsoid" size="0.07 0.045 0.001" 
+                material="leaf_diseased" mass="0.01"/>
+        </body>
+        
+        <body name="tomato_2" pos="0 0 0.25">
+          <geom name="tomato_2_geom" type="sphere" size="0.03" 
+                material="tomato_green" mass="0.1"/>
+        </body>
+      </body>
+      
+      <!-- Branch level 3 (upper) -->
+      <body name="branch_3" pos="0 0 0.85" euler="0 30 225">
+        <geom name="branch_3_stem" type="cylinder" size="0.01 0.12" pos="0 0 0.12" 
+              material="stem" mass="0.04"/>
+        
+        <body name="leaf_3_1" pos="0.05 0 0.08" euler="0 20 0">
+          <geom name="leaf_3_1_geom" type="ellipsoid" size="0.075 0.048 0.001" 
+                material="leaf_healthy" mass="0.01"/>
+        </body>
+        
+        <body name="leaf_3_2" pos="-0.05 0 0.12" euler="0 -25 0">
+          <geom name="leaf_3_2_geom" type="ellipsoid" size="0.085 0.052 0.001" 
+                material="leaf_diseased" mass="0.01"/>
+        </body>
+        
+        <body name="tomato_3" pos="0 0 0.2">
+          <geom name="tomato_3_geom" type="sphere" size="0.025" 
+                material="tomato_green" mass="0.08"/>
+        </body>
+      </body>
+      
+      <!-- Top growth point -->
+      <body name="growth_tip" pos="0 0 1.05">
+        <geom name="tip_geom" type="sphere" size="0.02" 
+              material="stem" mass="0.02"/>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

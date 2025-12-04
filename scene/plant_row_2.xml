@@ -1,0 +1,153 @@
+<body name="plant_row_2" pos="0 1.5 0">
+      <!-- Plant 2_1 -->
+      <body name="plant_2_1" pos="-3.0 0 0">
+        <geom name="p2_1_stem" type="cylinder" size="0.015 0.5" pos="0 0 0.5" 
+              material="stem" mass="0.2"/>
+        
+        <body name="p2_1_branch_1" pos="0 0 0.36" euler="0 30 200">
+          <geom name="p2_1_b1_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_1_leaf_1" pos="0.062 0 0.12" euler="0 22 0">
+            <geom name="p2_1_leaf_1_g" type="ellipsoid" size="0.083 0.05 0.001" 
+                  material="leaf_healthy" mass="0.01"/>
+          </body>
+          <body name="p2_1_tomato_1" pos="0 0 0.27">
+            <geom name="p2_1_tomato_1_g" type="sphere" size="0.037" 
+                  material="tomato_ripe" mass="0.16"/>
+          </body>
+        </body>
+        
+        <body name="p2_1_branch_2" pos="0 0 0.66" euler="0 30 290">
+          <geom name="p2_1_b2_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_1_leaf_2" pos="-0.057 0 0.14" euler="0 -23 0">
+            <geom name="p2_1_leaf_2_g" type="ellipsoid" size="0.089 0.054 0.001" 
+                  material="leaf_diseased" mass="0.01"/>
+          </body>
+        </body>
+      </body>
+      
+      <!-- Plant 2_2 -->
+      <body name="plant_2_2" pos="-1.5 0 0">
+        <geom name="p2_2_stem" type="cylinder" size="0.015 0.5" pos="0 0 0.5" 
+              material="stem" mass="0.2"/>
+        
+        <body name="p2_2_branch_1" pos="0 0 0.33" euler="0 30 225">
+          <geom name="p2_2_b1_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_2_leaf_1" pos="-0.068 0 0.11" euler="0 -24 0">
+            <geom name="p2_2_leaf_1_g" type="ellipsoid" size="0.087 0.053 0.001" 
+                  material="leaf_healthy" mass="0.01"/>
+          </body>
+          <body name="p2_2_tomato_1" pos="0 0 0.25">
+            <geom name="p2_2_tomato_1_g" type="sphere" size="0.029" 
+                  material="tomato_green" mass="0.11"/>
+          </body>
+        </body>
+        
+        <body name="p2_2_branch_2" pos="0 0 0.63" euler="0 30 315">
+          <geom name="p2_2_b2_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_2_leaf_2" pos="0.061 0 0.13" euler="0 20 0">
+            <geom name="p2_2_leaf_2_g" type="ellipsoid" size="0.085 0.052 0.001" 
+                  material="leaf_healthy" mass="0.01"/>
+          </body>
+          <body name="p2_2_tomato_2" pos="0 0 0.26">
+            <geom name="p2_2_tomato_2_g" type="sphere" size="0.035" 
+                  material="tomato_ripe" mass="0.15"/>
+          </body>
+        </body>
+      </body>
+      
+      <!-- Plant 2_3 -->
+      <body name="plant_2_3" pos="0 0 0">
+        <geom name="p2_3_stem" type="cylinder" size="0.015 0.5" pos="0 0 0.5" 
+              material="stem" mass="0.2"/>
+        
+        <body name="p2_3_branch_1" pos="0 0 0.37" euler="0 30 240">
+          <geom name="p2_3_b1_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_3_leaf_1" pos="0.054 0 0.12" euler="0 16 0">
+            <geom name="p2_3_leaf_1_g" type="ellipsoid" size="0.08 0.049 0.001" 
+                  material="leaf_diseased" mass="0.01"/>
+          </body>
+          <body name="p2_3_tomato_1" pos="0 0 0.28">
+            <geom name="p2_3_tomato_1_g" type="sphere" size="0.031" 
+                  material="tomato_green" mass="0.12"/>
+          </body>
+        </body>
+        
+        <body name="p2_3_branch_2" pos="0 0 0.67" euler="0 30 330">
+          <geom name="p2_3_b2_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_3_leaf_2" pos="-0.063 0 0.14" euler="0 -19 0">
+            <geom name="p2_3_leaf_2_g" type="ellipsoid" size="0.088 0.053 0.001" 
+                  material="leaf_healthy" mass="0.01"/>
+          </body>
+          <body name="p2_3_tomato_2" pos="0 0 0.24">
+            <geom name="p2_3_tomato_2_g" type="sphere" size="0.038" 
+                  material="tomato_ripe" mass="0.16"/>
+          </body>
+        </body>
+      </body>
+      
+      <!-- Plant 2_4 -->
+      <body name="plant_2_4" pos="1.5 0 0">
+        <geom name="p2_4_stem" type="cylinder" size="0.015 0.5" pos="0 0 0.5" 
+              material="stem" mass="0.2"/>
+        
+        <body name="p2_4_branch_1" pos="0 0 0.31" euler="0 30 255">
+          <geom name="p2_4_b1_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_4_leaf_1" pos="-0.059 0 0.13" euler="0 -17 0">
+            <geom name="p2_4_leaf_1_g" type="ellipsoid" size="0.082 0.05 0.001" 
+                  material="leaf_healthy" mass="0.01"/>
+          </body>
+          <body name="p2_4_tomato_1" pos="0 0 0.27">
+            <geom name="p2_4_tomato_1_g" type="sphere" size="0.034" 
+                  material="tomato_ripe" mass="0.14"/>
+          </body>
+        </body>
+        
+        <body name="p2_4_branch_2" pos="0 0 0.61" euler="0 30 345">
+          <geom name="p2_4_b2_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_4_leaf_2" pos="0.066 0 0.12" euler="0 21 0">
+            <geom name="p2_4_leaf_2_g" type="ellipsoid" size="0.084 0.051 0.001" 
+                  material="leaf_diseased" mass="0.01"/>
+          </body>
+        </body>
+      </body>
+      
+      <!-- Plant 2_5 -->
+      <body name="plant_2_5" pos="3.0 0 0">
+        <geom name="p2_5_stem" type="cylinder" size="0.015 0.5" pos="0 0 0.5" 
+              material="stem" mass="0.2"/>
+        
+        <body name="p2_5_branch_1" pos="0 0 0.35" euler="0 30 270">
+          <geom name="p2_5_b1_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_5_leaf_1" pos="0.06 0 0.11" euler="0 18 0">
+            <geom name="p2_5_leaf_1_g" type="ellipsoid" size="0.081 0.05 0.001" 
+                  material="leaf_healthy" mass="0.01"/>
+          </body>
+          <body name="p2_5_tomato_1" pos="0 0 0.26">
+            <geom name="p2_5_tomato_1_g" type="sphere" size="0.03" 
+                  material="tomato_green" mass="0.12"/>
+          </body>
+        </body>
+        
+        <body name="p2_5_branch_2" pos="0 0 0.65" euler="0 30 0">
+          <geom name="p2_5_b2_stem" type="cylinder" size="0.01 0.15" pos="0 0 0.15" 
+                material="stem" mass="0.05"/>
+          <body name="p2_5_leaf_2" pos="-0.064 0 0.14" euler="0 -20 0">
+            <geom name="p2_5_leaf_2_g" type="ellipsoid" size="0.086 0.052 0.001" 
+                  material="leaf_diseased" mass="0.01"/>
+          </body>
+          <body name="p2_5_tomato_2" pos="0 0 0.25">
+            <geom name="p2_5_tomato_2_g" type="sphere" size="0.036" 
+                  material="tomato_ripe" mass="0.15"/>
+          </body>
+        </body>
+      </body>
+    </body>

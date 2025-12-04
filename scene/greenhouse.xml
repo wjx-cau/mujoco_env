@@ -1,0 +1,125 @@
+<geom name="ground" type="plane" size="10 5 0.1" pos="0 0 0" 
+          material="ground" condim="3" friction="1 0.1 0.1"/>
+    
+    <!-- Greenhouse frame structure -->
+    <body name="greenhouse_structure" pos="0 0 0">
+      <!-- Floor grid markers -->
+      <geom name="floor_grid" type="plane" size="5 3 0.001" pos="0 0 0.01" 
+            rgba="0.3 0.3 0.4 0.3" contype="0" conaffinity="0"/>
+      
+      <!-- Back wall -->
+      <geom name="back_wall" type="box" size="5.5 0.05 3.0" pos="0 -3.5 3.0" 
+            material="greenhouse_frame" contype="1" conaffinity="1"/>
+      
+      <!-- Front wall (with door opening) -->
+      <geom name="front_wall_left" type="box" size="2.0 0.05 3.0" pos="-3.5 3.5 3.0" 
+            material="greenhouse_frame" contype="1" conaffinity="1"/>
+      <geom name="front_wall_right" type="box" size="2.0 0.05 3.0" pos="3.5 3.5 3.0" 
+            material="greenhouse_frame" contype="1" conaffinity="1"/>
+      <geom name="front_wall_top" type="box" size="1.5 0.05 0.5" pos="0 3.5 5.5" 
+            material="greenhouse_frame" contype="1" conaffinity="1"/>
+      
+      <!-- Left wall -->
+      <geom name="left_wall" type="box" size="0.05 3.5 3.0" pos="-5.5 0 3.0" 
+            material="greenhouse_frame" contype="1" conaffinity="1"/>
+      
+      <!-- Right wall -->
+      <geom name="right_wall" type="box" size="0.05 3.5 3.0" pos="5.5 0 3.0" 
+            material="greenhouse_frame" contype="1" conaffinity="1"/>
+      
+      <!-- Roof structure (transparent panels) -->
+      <geom name="roof_panel_1" type="box" size="5.5 3.5 0.02" pos="0 0 6.0" 
+            material="greenhouse_glass" contype="0" conaffinity="0"/>
+      
+      <!-- Vertical support columns -->
+      <geom name="column_1" type="cylinder" size="0.08 3.0" pos="-4.5 -2.5 3.0" 
+            material="greenhouse_frame" mass="5"/>
+      <geom name="column_2" type="cylinder" size="0.08 3.0" pos="4.5 -2.5 3.0" 
+            material="greenhouse_frame" mass="5"/>
+      <geom name="column_3" type="cylinder" size="0.08 3.0" pos="-4.5 2.5 3.0" 
+            material="greenhouse_frame" mass="5"/>
+      <geom name="column_4" type="cylinder" size="0.08 3.0" pos="4.5 2.5 3.0" 
+            material="greenhouse_frame" mass="5"/>
+      
+      <!-- Roof beams -->
+      <geom name="roof_beam_1" type="box" size="5.5 0.1 0.1" pos="0 -2.5 6.0" 
+            material="greenhouse_frame" mass="3"/>
+      <geom name="roof_beam_2" type="box" size="5.5 0.1 0.1" pos="0 0 6.0" 
+            material="greenhouse_frame" mass="3"/>
+      <geom name="roof_beam_3" type="box" size="5.5 0.1 0.1" pos="0 2.5 6.0" 
+            material="greenhouse_frame" mass="3"/>
+      
+      <!-- Cross beams -->
+      <geom name="cross_beam_1" type="box" size="0.1 3.5 0.1" pos="-3.0 0 6.0" 
+            material="greenhouse_frame" mass="2"/>
+      <geom name="cross_beam_2" type="box" size="0.1 3.5 0.1" pos="0 0 6.0" 
+            material="greenhouse_frame" mass="2"/>
+      <geom name="cross_beam_3" type="box" size="0.1 3.5 0.1" pos="3.0 0 6.0" 
+            material="greenhouse_frame" mass="2"/>
+      
+      <!-- Plant support structures (trellises) -->
+      <body name="trellis_left" pos="0 -1.5 0">
+        <geom name="trellis_l_post_1" type="cylinder" size="0.02 1.5" pos="-4.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_l_post_2" type="cylinder" size="0.02 1.5" pos="-2.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_l_post_3" type="cylinder" size="0.02 1.5" pos="0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_l_post_4" type="cylinder" size="0.02 1.5" pos="2.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_l_post_5" type="cylinder" size="0.02 1.5" pos="4.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        
+        <geom name="trellis_l_wire_1" type="box" size="4.0 0.005 0.005" pos="0 0 1.0" 
+              rgba="0.4 0.4 0.4 1" mass="0.1"/>
+        <geom name="trellis_l_wire_2" type="box" size="4.0 0.005 0.005" pos="0 0 2.0" 
+              rgba="0.4 0.4 0.4 1" mass="0.1"/>
+      </body>
+      
+      <body name="trellis_right" pos="0 1.5 0">
+        <geom name="trellis_r_post_1" type="cylinder" size="0.02 1.5" pos="-4.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_r_post_2" type="cylinder" size="0.02 1.5" pos="-2.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_r_post_3" type="cylinder" size="0.02 1.5" pos="0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_r_post_4" type="cylinder" size="0.02 1.5" pos="2.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        <geom name="trellis_r_post_5" type="cylinder" size="0.02 1.5" pos="4.0 0 1.5" 
+              rgba="0.3 0.5 0.3 1" mass="0.5"/>
+        
+        <geom name="trellis_r_wire_1" type="box" size="4.0 0.005 0.005" pos="0 0 1.0" 
+              rgba="0.4 0.4 0.4 1" mass="0.1"/>
+        <geom name="trellis_r_wire_2" type="box" size="4.0 0.005 0.005" pos="0 0 2.0" 
+              rgba="0.4 0.4 0.4 1" mass="0.1"/>
+      </body>
+      
+      <!-- Irrigation system (visual) -->
+      <geom name="irrigation_pipe_main" type="cylinder" size="0.03 5.0" pos="0 0 4.5" 
+            euler="0 90 0" rgba="0.2 0.3 0.8 1" mass="2" contype="0" conaffinity="0"/>
+      <geom name="irrigation_pipe_left" type="cylinder" size="0.02 1.0" pos="0 -1.5 4.5" 
+            euler="90 0 0" rgba="0.2 0.3 0.8 1" mass="0.5" contype="0" conaffinity="0"/>
+      <geom name="irrigation_pipe_right" type="cylinder" size="0.02 1.0" pos="0 1.5 4.5" 
+            euler="90 0 0" rgba="0.2 0.3 0.8 1" mass="0.5" contype="0" conaffinity="0"/>
+      
+      <!-- Environment sensors (visual) -->
+      <body name="env_sensor_1" pos="-4.0 0 4.0">
+        <geom name="sensor_1_box" type="box" size="0.1 0.08 0.06" pos="0 0 0" 
+              rgba="0.9 0.9 0.9 1" mass="0.2"/>
+        <site name="temp_sensor_1" pos="0 0 0" size="0.05"/>
+      </body>
+      
+      <body name="env_sensor_2" pos="4.0 0 4.0">
+        <geom name="sensor_2_box" type="box" size="0.1 0.08 0.06" pos="0 0 0" 
+              rgba="0.9 0.9 0.9 1" mass="0.2"/>
+        <site name="temp_sensor_2" pos="0 0 0" size="0.05"/>
+      </body>
+    </body>
+    
+    <!-- Global lighting -->
+    <light name="greenhouse_light_1" pos="-2 0 5" dir="0 0 -1" diffuse="0.8 0.8 0.8" 
+           specular="0.3 0.3 0.3" directional="false" castshadow="true"/>
+    <light name="greenhouse_light_2" pos="2 0 5" dir="0 0 -1" diffuse="0.8 0.8 0.8" 
+           specular="0.3 0.3 0.3" directional="false" castshadow="true"/>
+    <light name="ambient_light" pos="0 0 6" dir="0 0 -1" diffuse="0.6 0.6 0.6" 
+           specular="0.2 0.2 0.2" directional="true" castshadow="false"/>

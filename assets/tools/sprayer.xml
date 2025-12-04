@@ -1,0 +1,44 @@
+<mujoco>
+  <!-- Precision sprayer tool for targeted pesticide application -->
+  
+  <worldbody>
+    <body name="sprayer_tool" pos="0 0 0">
+      <!-- Sprayer body/reservoir -->
+      <geom name="sprayer_body" type="cylinder" size="0.025 0.1" pos="0 0 0" 
+            euler="90 0 0" material="sprayer_body" mass="0.3"/>
+      
+      <!-- Nozzle assembly -->
+      <body name="sprayer_nozzle" pos="0 0 0.11">
+        <geom name="nozzle_cone" type="cylinder" size="0.008 0.03" pos="0 0 0.015" 
+              material="robot_joint" mass="0.05"/>
+        
+        <!-- Adjustable spray angle joint -->
+        <joint name="spray_angle_joint" type="hinge" axis="1 0 0" 
+               range="-45 45" damping="0.3" stiffness="5"/>
+        
+        <!-- Spray direction site -->
+        <site name="spray_direction" pos="0 0 0.04" size="0.005" rgba="1 1 0 0.5"/>
+      </body>
+      
+      <!-- Flow control valve -->
+      <body name="flow_valve" pos="0 0.03 0.05">
+        <geom name="valve_geom" type="box" size="0.015 0.01 0.015" 
+              material="robot_joint" mass="0.03"/>
+        <joint name="flow_control_joint" type="slide" axis="0 1 0" 
+               range="0 0.02" damping="1.0" stiffness="50"/>
+      </body>
+      
+      <!-- Spray effect sites (for particle emission simulation) -->
+      <site name="spray_particle_1" pos="0 0 0.15" size="0.002"/>
+      <site name="spray_particle_2" pos="0.01 0 0.15" size="0.002"/>
+      <site name="spray_particle_3" pos="-0.01 0 0.15" size="0.002"/>
+    </body>
+  </worldbody>
+  
+  <actuator>
+    <motor name="spray_angle_motor" joint="spray_angle_joint" gear="10" 
+           ctrllimited="true" ctrlrange="-1 1"/>
+    <motor name="flow_control_motor" joint="flow_control_joint" gear="15" 
+           ctrllimited="true" ctrlrange="0 1"/>
+  </actuator>
+</mujoco>

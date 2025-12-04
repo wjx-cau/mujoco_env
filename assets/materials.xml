@@ -1,0 +1,21 @@
+<!-- Greenhouse materials -->
+<material name="greenhouse_glass" rgba="0.8 0.9 1.0 0.3" specular="0.9" shininess="0.8"/>
+<material name="greenhouse_frame" rgba="0.7 0.7 0.7 1.0" specular="0.5" shininess="0.3"/>
+<material name="ground" rgba="0.4 0.3 0.2 1.0" specular="0.1" shininess="0.1"/>
+
+<!-- Plant materials -->
+<material name="stem" rgba="0.2 0.5 0.2 1.0" specular="0.2" shininess="0.1"/>
+<material name="leaf_healthy" rgba="0.1 0.7 0.2 1.0" specular="0.3" shininess="0.2"/>
+<material name="leaf_diseased" rgba="0.6 0.5 0.1 1.0" specular="0.3" shininess="0.2"/>
+<material name="tomato_green" rgba="0.3 0.7 0.3 1.0" specular="0.4" shininess="0.3"/>
+<material name="tomato_ripe" rgba="0.9 0.2 0.1 1.0" specular="0.5" shininess="0.4"/>
+
+<!-- Robot materials -->
+<material name="robot_body" rgba="0.2 0.3 0.4 1.0" specular="0.6" shininess="0.5"/>
+<material name="robot_joint" rgba="0.3 0.3 0.3 1.0" specular="0.7" shininess="0.6"/>
+<material name="rail" rgba="0.5 0.5 0.6 1.0" specular="0.8" shininess="0.7"/>
+
+<!-- Tool materials -->
+<material name="sprayer_body" rgba="0.8 0.8 0.2 1.0" specular="0.5" shininess="0.3"/>
+<material name="clipper_blade" rgba="0.7 0.7 0.8 1.0" specular="0.9" shininess="0.8"/>
+<material name="gripper" rgba="0.2 0.2 0.2 1.0" specular="0.6" shininess="0.5"/>
